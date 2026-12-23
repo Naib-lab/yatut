@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Я!Тут!Сейчас!</title>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <style>
+    :root {
+      --bg: #0f1112;
+      --bg-card: #171a1c;
+      --bg-elevated: #212528;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f1f3f2;
+      --text-muted: #98a2a0;
+      --gold: #2dd4bf;
+      --gold-dim: rgba(45, 212, 191, 0.14);
+      --green: #4ade80;
+      --green-dim: rgba(74, 222, 128, 0.15);
+      --red: #fb7185;
+      --red-dim: rgba(251, 113, 133, 0.15);
+      --amber: #f97316;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top, #1b2220 0%, var(--bg) 58%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px 28px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(23, 26, 28, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .topbar-round {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-qnum {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timer-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+      transition: all 0.25s ease;
+    }
+
+    .timer-pill.reading {
+      color: var(--gold);
+      border-color: rgba(232, 185, 79, 0.35);
+      background: var(--gold-dim);
+    }
+
+    .timer-pill.danger {
+      color: var(--red);
+      border-color: rgba(255, 107, 107, 0.5);
+      background: var(--red-dim);
+      animation: pulse 0.9s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #242d47;
+      border-color: rgba(232, 185, 79, 0.4);
+    }
+
+    /* Navigation Drawer */
+    .nav-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .nav-overlay.open {
+      display: flex;
+    }
+
+    .nav-drawer {
+      width: min(330px, 88vw);
+      height: 100%;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border);
+      padding: 18px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .nav-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .nav-close {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .nav-round-block {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .nav-round-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .nav-q {
+      position: relative;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+
+    .nav-q:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .nav-q.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--gold-dim);
+      color: var(--gold);
+    }
+
+    .nav-q.answered::after {
+      content: "";
+      position: absolute;
+      bottom: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .nav-q.unanswered::after {
+      content: "";
+      position: absolute;
+      bottom: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .nav-q.correct {
+      background: var(--green-dim);
+      border-color: rgba(61, 220, 151, 0.5);
+      color: var(--green);
+    }
+
+    .nav-q.wrong {
+      background: var(--red-dim);
+      border-color: rgba(255, 107, 107, 0.5);
+      color: var(--red);
+    }
+
+    .nav-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Main Card */
+    .card {
+      margin-top: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Start Screen */
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--gold-dim);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-size: 26px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      line-height: 1.2;
+    }
+
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin: 0 0 18px;
+    }
+
+    .rounds-preview {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .round-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .round-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .round-item-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .round-item-meta {
+      font-size: 12px;
+      color: var(--gold);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .round-card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .rules-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .rules-list li {
+      margin-bottom: 6px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2dd4bf, #10b981);
+      color: #06211d;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(232, 185, 79, 0.4);
+    }
+
+    /* Game Screen */
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--gold-dim);
+      color: var(--gold);
+    }
+
+    .phase-pill.thinking {
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .phase-pill.bonus {
+      background: rgba(139, 92, 246, 0.18);
+      color: #c4b5fd;
+    }
+
+    .karaoke-box {
+      font-size: 19px;
+      line-height: 1.55;
+      font-weight: 500;
+      margin: 6px 0 20px;
+      min-height: 105px;
+      letter-spacing: 0.005em;
+    }
+
+    .k-char {
+      color: rgba(238, 241, 247, 0.28);
+      transition: color 0.12s linear, text-shadow 0.12s linear;
+    }
+
+    .k-char.lit {
+      color: var(--gold);
+      text-shadow: 0 0 12px rgba(232, 185, 79, 0.28);
+    }
+
+    .k-char.done {
+      color: var(--text);
+    }
+
+    .progress-bar-wrap {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--gold), #f59e0b);
+      transition: width 0.25s linear;
+    }
+
+    .progress-bar-fill.danger {
+      background: var(--red);
+    }
+
+    .answer-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .answer-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .answer-input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .answer-input:focus {
+      border-color: var(--gold);
+    }
+
+    .answer-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .saved-hint {
+      font-size: 12px;
+      color: var(--green);
+      min-height: 18px;
+    }
+
+    .viewing-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Results Screen */
+    .score-circle {
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      margin: 6px auto 14px;
+      background: radial-gradient(circle, var(--gold-dim) 0%, rgba(232, 185, 79, 0.04) 70%);
+      border: 2px solid var(--gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-big {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .score-of {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .review-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 16px 0 14px;
+    }
+
+    .review-q {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 12px;
+    }
+
+    .review-row {
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .review-row.good {
+      background: var(--green-dim);
+      border: 1px solid rgba(61, 220, 151, 0.3);
+    }
+
+    .review-row.bad {
+      background: var(--red-dim);
+      border: 1px solid rgba(255, 107, 107, 0.3);
+    }
+
+    .review-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .review-explanation {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Persistent Top Bar (hidden on Start) -->
+    <header class="topbar hidden" id="topbar">
+      <div class="topbar-left">
+        <span class="topbar-round" id="tb-round">Раунд 1</span>
+        <span class="topbar-qnum" id="tb-qnum">Вопрос 1 из 12</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="timer-pill" id="timer-pill">
+          <span>⏱</span>
+          <span id="timer-text">01:00</span>
+        </div>
+        <button class="icon-btn" id="sound-toggle-btn" aria-label="Звук" title="Звук и озвучка">🔊</button>
+        <button class="icon-btn" id="open-nav-btn" aria-label="Навигация">
+          <span>☰</span>
+          <span id="nav-counter">1/12</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- START SCREEN -->
+    <main class="card" id="start-screen">
+      <div class="hero-badge">🦉 Интеллектуальная игра</div>
+      <h1 class="hero-title">Я!Тут!Сейчас!</h1>
+      <p class="hero-sub">Выберите любой раунд — каждый запускается отдельно (12 вопросов + 13-я минута на дописывание и разбор ответов).</p>
+
+      <div class="rounds-preview" id="rounds-menu"></div>
+
+      <ul class="rules-list">
+        <li>Вопрос читается <strong>2 раза</strong>: голос и бегущие буквы идут синхронно — подсветка следует за озвучкой по словам.</li>
+        <li>После второго прочтения запускается <strong>таймер на 1 минуту</strong> со звуком тиканья.</li>
+        <li>Можно <strong>пропустить таймер</strong> и сразу перейти к следующему вопросу или открыть навигацию.</li>
+        <li>После 12-го вопроса раунда даётся <strong>13-я минута</strong> для свободного заполнения всех ответов.</li>
+      </ul>
+    </main>
+
+    <!-- GAME SCREEN -->
+    <main class="card hidden" id="game-screen">
+      <div class="viewing-banner hidden" id="viewing-banner">
+        <span>Вы редактируете предыдущий вопрос. Текущий таймер идёт.</span>
+        <button class="btn-secondary" id="back-to-live-btn" style="padding:5px 10px;font-size:12px;">К текущему</button>
+      </div>
+
+      <div class="status-row">
+        <span class="phase-pill" id="phase-pill">Чтение 1 из 2</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn-secondary" id="skip-read-btn" style="padding:5px 10px;font-size:12px;">Пропустить чтение</button>
+          <button class="btn-secondary hidden" id="skip-timer-btn" style="padding:5px 10px;font-size:12px;">Следующий вопрос →</button>
+        </div>
+      </div>
+
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="karaoke-box" id="karaoke-box"></div>
+
+      <div class="answer-area">
+        <label class="answer-label" for="answer-input">Ваш ответ</label>
+        <input
+          type="text"
+          id="answer-input"
+          class="answer-input"
+          placeholder="Введите ответ..."
+          autocomplete="off"
+        />
+        <div class="answer-actions">
+          <button class="btn-primary" id="save-answer-btn" style="flex:1;">Сохранить ответ</button>
+          <button class="btn-secondary hidden" id="finish-early-btn">Завершить раунд</button>
+        </div>
+        <div class="saved-hint" id="saved-hint"></div>
+      </div>
+    </main>
+
+    <!-- RESULTS SCREEN -->
+    <main class="card hidden" id="results-screen">
+      <div style="text-align:center;">
+        <div class="hero-badge" id="res-round-badge">🏁 Итоги раунда</div>
+        <div class="score-circle">
+          <div class="score-big" id="score-big">0</div>
+          <div class="score-of">из 12 баллов</div>
+        </div>
+        <p class="hero-sub" id="score-message" style="margin-bottom:6px;"></p>
+      </div>
+
+      <div class="review-card" id="review-card">
+        <div class="topbar-round" id="rev-meta" style="margin-bottom:6px;">Вопрос 1</div>
+        <p class="review-q" id="rev-q"></p>
+        <div class="review-row" id="rev-user-wrap" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <span class="review-label">Ваш ответ</span>
+            <strong id="rev-user">—</strong>
+          </div>
+          <button class="btn-secondary" id="toggle-override-btn" style="padding:5px 10px;font-size:12px;">Засчитать</button>
+        </div>
+        <div class="review-row good">
+          <span class="review-label">Правильный ответ</span>
+          <strong id="rev-correct">—</strong>
+        </div>
+        <div class="review-explanation" id="rev-exp"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-secondary" id="rev-open-nav-btn" style="flex:1;">Навигация</button>
+        <button class="btn-secondary" id="back-to-menu-btn" style="flex:1;">К раундам</button>
+        <button class="btn-primary" id="restart-btn" style="flex:1;">Сыграть снова</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- CORNER NAVIGATION DRAWER -->
+  <div class="nav-overlay" id="nav-overlay">
+    <div class="nav-drawer">
+      <div class="nav-header">
+        <span class="nav-title">Навигация по раунду</span>
+        <button class="nav-close" id="close-nav-btn" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="nav-content"></div>
+      <div class="nav-legend">
+        <span class="legend-item"><i class="dot" style="background:var(--gold)"></i>Текущий</span>
+        <span class="legend-item"><i class="dot" style="background:var(--green)"></i>Есть ответ</span>
+        <span class="legend-item"><i class="dot" style="background:var(--amber)"></i>Без ответа</span>
+        <span class="legend-item"><i class="dot" style="background:#555"></i>Закрыт</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Telegram WebApp safe init
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const ROUNDS = [
+      { id: 1, title: "Изобретения и наука" },
+      { id: 2, title: "История и быт" },
+      { id: 3, title: "Слова, книги и искусство" }
+    ];
+
+    const QUESTIONS = [
+      // Round 1: Изобретения и наука (12 вопросов)
+      {
+        round: 1,
+        text: "В одном научно-популярном музее есть экспонат: две одинаковые на вид металлические пластины. Надпись предлагает приложить к ним ладони. Одна кажется ледяной, другая — почти тёплой, хотя они лежат в одном зале. Что на самом деле сделано с тёплой пластиной?",
+        answer: "Она сделана из пластика или дерева (окрашена под металл)",
+        keywords: ["пластик", "дерев", "не металл", "под металл", "краск", "пластмасс"],
+        explanation: "Температура пластин одинакова, но металл быстро отводит тепло от руки, поэтому кажется холодным. Пластик или дерево тепло почти не отводят."
+      },
+      {
+        round: 1,
+        text: "Когда в середине XX века инженеры проектировали первые бытовые микроволновые печи, они столкнулись с опасной проблемой: при открывании дверцы печь продолжала работать. Какой простой и привычный элемент безопасности решили добавить?",
+        answer: "Выключатель / блокировку дверцы",
+        keywords: ["выключател", "блокировк", "датчик", "автоотключ", "размыкател", "предохранител"],
+        explanation: "Концевой выключатель (блокировка дверцы) мгновенно разрывает цепь питания магнетрона, как только дверца приоткрывается."
+      },
+      {
+        round: 1,
+        text: "Говорят, что Томас Эдисон, нанимая новых инженеров, давал им стеклянную колбу от лампочки и просил узнать её объём. Те, кто начинал считать по формулам, проигрывали. Какое простое действие делали те, кого он брал на работу?",
+        answer: "Наполняли колбу водой и переливали в мерный стакан",
+        keywords: ["вод", "жидкост", "наливал", "наполн", "перели", "мерн"],
+        explanation: "Зачем измерять сложную геометрию колбы вручную, если можно просто налить в неё воду и измерить её объём в мерном цилиндре."
+      },
+      {
+        round: 1,
+        text: "В Японии существует традиция ремонтировать разбитую керамическую посуду лаком, смешанным с золотым порошком. Трещины при этом не прячут, а наоборот, подчёркивают. Как называется это искусство?",
+        answer: "Кинцуги",
+        keywords: ["кинцуги", "кинсуги", "кинтсуги"],
+        explanation: "Кинцуги («золотая заплатка») — японское искусство реставрации керамики, подчёркивающее, что история и изъяны вещи делают её ценнее."
+      },
+      {
+        round: 1,
+        text: "В XIX веке шахтёры часто брали с собой под землю канарейку в клетке. Зачем им нужна была эта маленькая птица?",
+        answer: "Для обнаружения опасного (угарного / рудничного) газа",
+        keywords: ["газ", "метан", "угарн", "кислород", "воздух", "отрав"],
+        explanation: "Канарейки крайне чувствительны к токсичным газам. Если птица переставала петь или падала, шахтёры понимали, что нужно немедленно подниматься на поверхность."
+      },
+      {
+        round: 1,
+        text: "Когда инженеры создавали первые автомобильные ремни безопасности, в некоторых странах водители их игнорировали, а производители даже боялись рекламировать. Какая современная система напоминает о ремне настойчивым звуком?",
+        answer: "Звуковой сигнал / напоминание о непристёгнутом ремне",
+        keywords: ["сигнал", "писк", "звук", "датчик", "напомин", "зуммер"],
+        explanation: "Датчик в сиденье и замке ремня включает настойчивый звуковой сигнал, пока водитель и пассажир не пристегнутся."
+      },
+      {
+        round: 1,
+        text: "Почему пожарные вёдра в старину и даже сегодня часто делают не с плоским дном, а в форме конуса?",
+        answer: "Чтобы их не использовали в хозяйстве (и не ставили на пол)",
+        keywords: ["не ставил", "не украли", "не брали", "хозяйств", "быт", "подвес"],
+        explanation: "Конусное ведро нельзя просто поставить на землю — оно неудобно для дома, поэтому его не утаскивают с пожарного щита. А ещё его проще черпать из водоёма."
+      },
+      {
+        round: 1,
+        text: "В 1920-х годах на дорогах начали появляться первые светофоры, но у них было только два цвета — красный и зелёный. Какую проблему решил третий, жёлтый сигнал?",
+        answer: "Давал время безопасно остановиться или завершить манёвр",
+        keywords: ["предупреж", "подгот", "останов", "заверш", "переход", "пауз"],
+        explanation: "Жёлтый сигнал предупреждает о скорой смене света и даёт водителям время плавно затормозить, а не резко бить по тормозам."
+      },
+      {
+        round: 1,
+        text: "Швейцарский инженер Жорж де Местраль однажды вернулся с прогулки по лесу и долго очищал шерсть собаки от репейника. Какое популярное изобретение родилось благодаря этому наблюдению?",
+        answer: "Застёжка-липучка (велкро)",
+        keywords: ["липучк", "велкро", "застежк", "застёжк"],
+        explanation: "Рассмотрев репейник под микроскопом, де Местраль увидел крошечные крючки, которые цеплялись за петли ткани и шерсти, и придумал липучку."
+      },
+      {
+        round: 1,
+        text: "На первых железных дорогах рельсы укладывали встык, без зазоров. Но жарким летом они начинали изгибаться и ломаться. Что придумали оставлять между рельсами?",
+        answer: "Температурные зазоры",
+        keywords: ["зазор", "щел", "промежут", "расстоян", "расшир"],
+        explanation: "При нагревании металл расширяется, поэтому между концами рельсов оставляют небольшие температурные зазоры — отсюда и характерный стук колёс."
+      },
+      {
+        round: 1,
+        text: "Чтобы проверить, сварилось ли яйцо вкрутую, не разбивая скорлупу, его можно просто покрутить на столе. Как поведёт себя варёное яйцо по сравнению с сырым?",
+        answer: "Оно будет крутиться быстро и ровно",
+        keywords: ["быстр", "ровн", "легк", "дольш", "устойчив"],
+        explanation: "Внутри варёного яйца твёрдая масса, которая вращается как единое целое. В сыром жидкое содержимое тормозит вращение по инерции."
+      },
+      {
+        round: 1,
+        text: "Первые парашюты испытывали не на людях. Кто стал первым в истории «испытателем» парашюта в конце XVIII века, спускаясь с воздушного шара?",
+        answer: "Собака (или другое животное — овца, петух, утка)",
+        keywords: ["собак", "животн", "кошк", "овц", "петух", "утк"],
+        explanation: "Француз Андре-Жак Гарнерен и его предшественники сначала сбрасывали на парашютах животных (в частности, собак и овец), чтобы убедиться в безопасности конструкции."
+      },
+
+      // Round 2: История и быт (12 вопросов)
+      {
+        round: 2,
+        text: "В старину у солдатских и флотских ложек ручку иногда делали с небольшим крючком на конце. Для чего он был нужен?",
+        answer: "Чтобы вешать ложку на край котелка или кружки",
+        keywords: ["вешат", "котел", "кружк", "край", "не утонул", "не упал", "подвеш"],
+        explanation: "Крючок не позволял ложке соскользнуть внутрь горячего котелка с супом или кашей, а также позволял вешать её для сушки."
+      },
+      {
+        round: 2,
+        text: "В XIX веке в Лондоне существовала профессия «будильщика». Они ходили по утрам с длинным бамбуковым шестом и стучали в окна рабочих. А как будильщики сами не просыпали начало своей работы?",
+        answer: "Нанимали другого будильщика (или не спали ночью)",
+        keywords: ["друг", "другой", "коллег", "нанимал", "днем", "днём", "посмен", "не спал"],
+        explanation: "Самым популярным ответом на этот вопрос было: будильщики нанимали другого будильщика, либо спали днём и работали в ночную смену."
+      },
+      {
+        round: 2,
+        text: "В старинных театрах на краю сцены горели свечи или масляные лампы — рампа. Что начали ставить позади каждой свечи, чтобы свет шёл только на актёров, а не слепил зрителей в зале?",
+        answer: "Отражатель (щиток / экран)",
+        keywords: ["отражател", "экран", "щит", "ракушк", "жест", "зеркал", "рефлектор"],
+        explanation: "Жестяные экраны-отражатели (часто в форме ракушки) направляли свет на сцену и защищали глаза публики."
+      },
+      {
+        round: 2,
+        text: "На первых почтовых открытках конца XIX века оборот предназначался только для адреса, поэтому отправители часто писали текст прямо поверх картинки. Какое простое решение появилось в начале XX века и сохранилось до сих пор?",
+        answer: "Разделительная линия на обороте",
+        keywords: ["лини", "раздел", "черт", "полос", "пополам"],
+        explanation: "Оборотную сторону разделили вертикальной чертой: слева стали писать сообщение, а справа — адрес получателя."
+      },
+      {
+        round: 2,
+        text: "В старинных замках винтовые лестницы почти всегда закручивались по часовой стрелке при подъёме. Какое военное преимущество это давало защитникам крепости?",
+        answer: "Удобнее сражаться правой рукой (мешало атакующим)",
+        keywords: ["прав", "меч", "рук", "защит", "атак", "удар", "стена"],
+        explanation: "Центральный столб оказывался слева от защитника, спускавшегося сверху, поэтому он мог свободно замахиваться правой рукой с мечом. Атакующему снизу столб мешал."
+      },
+      {
+        round: 2,
+        text: "Зачем в старинных купеческих домах и лавках у самого входа вешали небольшой колокольчик?",
+        answer: "Чтобы слышать, когда зашёл посетитель",
+        keywords: ["слыш", "посетител", "гост", "покупател", "вход", "двер", "клиент"],
+        explanation: "Когда хозяин находился в подсобке или задней комнате, звон колокольчика на двери сразу предупреждал его о приходе покупателя."
+      },
+      {
+        round: 2,
+        text: "В Древнем Риме солдатам часть жалования иногда выдавали не монетами, а очень ценным тогда продуктом, который мы сегодня держим на кухне. От его латинского названия даже произошло английское слово salary (зарплата). Что это за продукт?",
+        answer: "Соль",
+        keywords: ["сол"],
+        explanation: "Латинское слово salarium обозначало деньги на покупку соли — жизненно важного консерванта для еды в походах."
+      },
+      {
+        round: 2,
+        text: "Почему на старинных мужских пиджаках на рукавах часто пришивали пуговицы, которые на самом деле нельзя было расстегнуть? (По популярной легенде, это ввёл Наполеон.)",
+        answer: "Чтобы солдаты не вытирали нос рукавом",
+        keywords: ["нос", "вытир", "рукав", "сопл", "чист"],
+        explanation: "По легенде, Наполеон велел пришивать пуговицы на обшлаги мундиров, чтобы солдаты не портили ткань, вытирая ими лицо."
+      },
+      {
+        round: 2,
+        text: "В средневековой Европе сахар был настолько дорогим, что его хранили в специальных шкатулках с замком. На что по ценности он был похож тогда?",
+        answer: "На золото или специи / драгоценности",
+        keywords: ["золот", "спец", "драгоцен", "пряност", "серебр"],
+        explanation: "Сахар называли «белым золотом», подавали только к столу знати и запирали в шкатулки, как дорогие специи."
+      },
+      {
+        round: 2,
+        text: "До изобретения холодильников в деревнях и городах на зиму заготавливали лёд и хранили его в глубоких ямах — ледниках. Чем чаще всего засыпали лёд сверху, чтобы он не растаял до следующего лета?",
+        answer: "Опилками или соломой",
+        keywords: ["опилк", "солом", "сено", "торф", "мох", "стружк"],
+        explanation: "Толстый слой опилок или соломы работал как отличный теплоизолятор и не давал летнему теплу растопить лёд."
+      },
+      {
+        round: 2,
+        text: "В старину почтовые марки приходилось отделять друг от друга ножницами, потому что они продавались целым листом. Какое простое улучшение придумал ирландец Генри Арчер в середине XIX века?",
+        answer: "Перфорацию (зубцы / дырочки между марками)",
+        keywords: ["перфорац", "зубц", "дырочк", "отрыв", "отверст"],
+        explanation: "Ряд мелких отверстий (перфорация) позволил легко и ровно отрывать марки руками без ножниц."
+      },
+      {
+        round: 2,
+        text: "Зачем в старых русских избах порог у входной двери делали необычно высоким, а притолоку — довольно низкой?",
+        answer: "Чтобы лучше сохранять тепло в доме",
+        keywords: ["тепл", "холод", "сквозняк", "не выдув", "сохраня"],
+        explanation: "Высокий порог не пускал холодный воздух по полу, а низкая притолока удерживала тёплый воздух под потолком. Плюс гостю приходилось кланяться хозяевам."
+      },
+
+      // Round 3: Слова, книги и искусство (12 вопросов)
+      {
+        round: 3,
+        text: "В правом нижнем углу каждой страницы старых печатных книг часто печатали первое слово следующей страницы. Зачем это делали?",
+        answer: "Чтобы не перепутать порядок листов при переплёте (и читать без паузы)",
+        keywords: ["поряд", "переплет", "переплёт", "перепут", "чтец", "без пауз", "следующ"],
+        explanation: "Этот элемент называется «кустода» (или «реклама»). Он помогал переплётчикам правильно собирать тетради книги, а чтецам — не запинаться при перелистывании."
+      },
+      {
+        round: 3,
+        text: "Создавая свой знаменитый «Чёрный квадрат», Казимир Малевич не взял чистый холст. Что, по данным рентгена и реставраторов, скрывается под слоем чёрной краски?",
+        answer: "Две другие картины (более ранние рисунки)",
+        keywords: ["картин", "рисун", "композиц", "сло", "изображен", "другая", "две"],
+        explanation: "Под «Чёрным квадратом» обнаружены две более ранние цветные композиции — кубофутуристическая и протосупрематическая."
+      },
+      {
+        round: 3,
+        text: "В Древней Греции слово «идиот» не было ругательством. Им называли гражданина, который не делал чего-то очень важного для полиса. Чего именно?",
+        answer: "Не участвовал в политической (общественной) жизни",
+        keywords: ["политик", "обществен", "государств", "выбор", "голос", "полис", "народн"],
+        explanation: "Древнегреческое «idiotes» означало частное лицо — человека, который жил только для себя и уклонялся от участия в делах города."
+      },
+      {
+        round: 3,
+        text: "В романе «Робинзон Крузо» герой ведёт календарь, делая зарубки на деревянном кресте. Как он отмечал воскресенья и первые числа месяца, чтобы не сбиться?",
+        answer: "Делал зарубки более длинными",
+        keywords: ["длин", "больш", "размер", "шир", "глубок", "высок"],
+        explanation: "Каждую седьмую зарубку (воскресенье) Робинзон делал вдвое длиннее обычной, а зарубку первого числа месяца — ещё длиннее."
+      },
+      {
+        round: 3,
+        text: "Как называют человека, который знает очень много языков (обычно пять и более)?",
+        answer: "Полиглот",
+        keywords: ["полиглот"],
+        explanation: "Слово происходит от греческих «poly» (много) и «glotta» (язык)."
+      },
+      {
+        round: 3,
+        text: "В типографиях и издательствах есть короткая фраза «Съешь же ещё этих мягких французских булок, да выпей чаю». Зачем её используют?",
+        answer: "Чтобы проверить шрифт (в ней есть все буквы алфавита)",
+        keywords: ["шрифт", "букв", "алфавит", "панграмм", "провер"],
+        explanation: "Это панграмма — предложение, содержащее все буквы русского алфавита. По нему удобно оценивать, как выглядит каждый знак в новом шрифте."
+      },
+      {
+        round: 3,
+        text: "Знаменитая картина Эдварда Мунка «Крик» изображает фигуру с руками у лица на фоне огненного неба. Что, по одной из популярных версий, произошло в природе в те годы и вдохновило художника на такое красное небо?",
+        answer: "Извержение вулкана (Кракатау)",
+        keywords: ["вулкан", "изверж", "кракатау", "пепел", "закат"],
+        explanation: "После мощнейшего извержения вулкана Кракатау в 1883 году закаты в Европе несколько лет были необычно яркими и кроваво-красными."
+      },
+      {
+        round: 3,
+        text: "В театре слово «антракт» означает перерыв между действиями. А как называют короткое выступление актёров в конце спектакля, когда зрители вызывают их аплодисментами?",
+        answer: "Бис (или выход на поклон)",
+        keywords: ["бис", "поклон", "аплодисмент", "на бис"],
+        explanation: "Выход на бис — повторное исполнение номера или фрагмента по просьбе публики, сопровождающееся овациями и поклонами."
+      },
+      {
+        round: 3,
+        text: "В русском языке есть слово «карандаш», произошедшее от тюркского «кара таш» — «чёрный камень». А какой предмет искусства получил название от итальянского слова, означающего «кусок дерева» или «маленькая дощечка»?",
+        answer: "Мольберт (или палитра — дощечка для смешивания красок)",
+        keywords: ["палитр", "мольберт", "доск", "холст"],
+        explanation: "Палитра происходит от латинского/французского слова со значением «лопатка, пластинка» — тонкая дощечка, на которой художник смешивает краски."
+      },
+      {
+        round: 3,
+        text: "Почему на большинстве книг на корешке название пишут вертикально, причём в некоторых странах снизу вверх, а в других — сверху вниз?",
+        answer: "Чтобы его можно было читать на полке (или в стопке)",
+        keywords: ["полк", "стопк", "чита", "стоя", "лежа", "лёжа"],
+        explanation: "Если книга стоит на полке, удобно читать снизу вверх; если лежит в стопке обложкой вверх — текст, идущий сверху вниз, оказывается в правильной ориентации."
+      },
+      {
+        round: 3,
+        text: "В музыке знак «пауза» означает тишину. А как называют самый громкий и самый тихий способы игры, обозначенные итальянскими словами?",
+        answer: "Форте и пиано",
+        keywords: ["форте", "пиано", "фортепиан"],
+        explanation: "Именно от этих двух слов — forte (громко) и piano (тихо) — и произошло название инструмента фортепиано."
+      },
+      {
+        round: 3,
+        text: "В античной литературе существовало понятие «deus ex machina» («бог из машины»). Что происходило на сцене, когда драматург использовал этот приём?",
+        answer: "Неожиданное спасение / развязка сложной ситуации",
+        keywords: ["развязк", "спасен", "неожид", "чуд", "появлен", "подъем", "кран"],
+        explanation: "Актёра в роли бога спускали на сцену специальным краном-«машиной», чтобы он одним действием распутал безнадёжный сюжет."
+      }
+    ];
+
+    const QUESTION_DURATION = 60; // seconds
+    const CHAR_INTERVAL_MS = 72;  // запасной темп букв (основная синхронизация — по словам голоса)
+    const SPEECH_RATE = 0.95;     // ~14 символов/сек, близко к темпу подсветки
+    const PAUSE_BETWEEN_READS_MS = 1800;
+
+    // App State
+    let state = {
+      screen: "start", // start | game | results
+      activeRoundId: 1,
+      roundIndices: [], // indices into QUESTIONS for the active round (length 12)
+      livePos: 0,       // 0..11 within active round
+      viewPos: 0,       // 0..11 within active round
+      isBonusMinute: false,
+      phase: "reading1", // reading1 | pause | reading2 | thinking | bonus | finished
+      timeLeft: QUESTION_DURATION,
+      answers: Array(QUESTIONS.length).fill(""),
+      resultsPos: 0,
+      soundEnabled: true
+    };
+
+    let karaokeTimer = null;
+    let karaokeSafety = null;
+    let karaokeGen = 0;
+    let currentKaraokeFinish = null;
+    let pauseTimeout = null;
+    let countdownTimer = null;
+    let audioCtx = null;
+    let speechToken = 0;
+    let speechKeepAlive = null;
+    let cachedVoices = [];
+
+    function refreshVoices() {
+      if (window.speechSynthesis) {
+        cachedVoices = window.speechSynthesis.getVoices() || [];
+      }
+    }
+    if (window.speechSynthesis) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    // DOM refs
+    const topbar = document.getElementById("topbar");
+    const tbRound = document.getElementById("tb-round");
+    const tbQnum = document.getElementById("tb-qnum");
+    const timerPill = document.getElementById("timer-pill");
+    const timerText = document.getElementById("timer-text");
+    const soundToggleBtn = document.getElementById("sound-toggle-btn");
+    const navCounter = document.getElementById("nav-counter");
+
+    const startScreen = document.getElementById("start-screen");
+    const roundsMenu = document.getElementById("rounds-menu");
+    const gameScreen = document.getElementById("game-screen");
+    const resultsScreen = document.getElementById("results-screen");
+
+    const viewingBanner = document.getElementById("viewing-banner");
+    const backToLiveBtn = document.getElementById("back-to-live-btn");
+    const phasePill = document.getElementById("phase-pill");
+    const skipReadBtn = document.getElementById("skip-read-btn");
+    const skipTimerBtn = document.getElementById("skip-timer-btn");
+    const progressFill = document.getElementById("progress-fill");
+    const karaokeBox = document.getElementById("karaoke-box");
+    const answerInput = document.getElementById("answer-input");
+    const saveAnswerBtn = document.getElementById("save-answer-btn");
+    const finishEarlyBtn = document.getElementById("finish-early-btn");
+    const savedHint = document.getElementById("saved-hint");
+
+    const navOverlay = document.getElementById("nav-overlay");
+    const navContent = document.getElementById("nav-content");
+    const openNavBtn = document.getElementById("open-nav-btn");
+    const closeNavBtn = document.getElementById("close-nav-btn");
+    const revOpenNavBtn = document.getElementById("rev-open-nav-btn");
+
+    // Audio helpers (Web Audio tick + SpeechSynthesis)
+    function ensureAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTick(isUrgent = false) {
+      if (!state.soundEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(isUrgent ? 980 : 620, now);
+      gain.gain.setValueAtTime(isUrgent ? 0.09 : 0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    function playGong() {
+      if (!state.soundEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(290, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.6);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.7);
+    }
+
+    function stopSpeech() {
+      speechToken++; // игнорируем события старой озвучки
+      if (speechKeepAlive) { clearInterval(speechKeepAlive); speechKeepAlive = null; }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakText(text, handlers = {}) {
+      if (!state.soundEnabled || !window.speechSynthesis) {
+        if (handlers.onUnavailable) handlers.onUnavailable();
+        return;
+      }
+      stopSpeech();
+      const token = speechToken; // stopSpeech уже увеличил счётчик — это наш токен
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ru-RU";
+      utter.rate = SPEECH_RATE;
+      const ruVoice = cachedVoices.find(v => (v.lang || "").toLowerCase().replace("_", "-").startsWith("ru"));
+      if (ruVoice) utter.voice = ruVoice;
+
+      utter.onstart = () => {
+        if (token !== speechToken) return;
+        // страховка от паузы длинных фраз в Chrome
+        speechKeepAlive = setInterval(() => {
+          try { window.speechSynthesis.resume(); } catch (e) {}
+        }, 5000);
+        if (handlers.onStart) handlers.onStart();
+      };
+      utter.onboundary = (e) => {
+        if (token !== speechToken) return;
+        if (handlers.onBoundary) handlers.onBoundary(e);
+      };
+      utter.onend = () => {
+        if (token !== speechToken) return;
+        if (speechKeepAlive) { clearInterval(speechKeepAlive); speechKeepAlive = null; }
+        if (handlers.onEnd) handlers.onEnd();
+      };
+      utter.onerror = () => {
+        if (token !== speechToken) return;
+        if (speechKeepAlive) { clearInterval(speechKeepAlive); speechKeepAlive = null; }
+        if (handlers.onError) handlers.onError();
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    // Helpers
+    function getRoundIndices(roundId) {
+      const out = [];
+      QUESTIONS.forEach((q, i) => {
+        if (q.round === roundId) out.push(i);
+      });
+      return out;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function clearAllTimers() {
+      karaokeGen++;
+      currentKaraokeFinish = null;
+      if (karaokeTimer) { clearInterval(karaokeTimer); karaokeTimer = null; }
+      if (karaokeSafety) { clearTimeout(karaokeSafety); karaokeSafety = null; }
+      if (pauseTimeout) { clearTimeout(pauseTimeout); pauseTimeout = null; }
+      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      stopSpeech();
+    }
+
+    const STOP_WORDS = new Set([
+      "и","в","во","не","что","чтобы","он","на","я","с","со","как","а","то","все","всё",
+      "она","так","его","но","да","ты","к","у","же","вы","за","бы","по","только","ее","её",
+      "мне","было","вот","от","меня","еще","ещё","нет","о","из","ему","теперь","когда","даже",
+      "ну","вдруг","ли","если","уже","или","ни","быть","был","была","были","него","до","вас",
+      "нибудь","опять","уж","вам","ведь","там","потом","себя","ничего","ей","может","они",
+      "тут","где","есть","надо","ней","для","мы","тебя","их","чем","была","сам","чтоб","без",
+      "будто","чего","раз","тоже","себе","под","будет","ж","тогда","кто","этот","это","эти",
+      "того","потому","этого","какой","совсем","ним","здесь","этом","один","почти","мой","тем",
+      "при","над","около","также","после","через","более","менее","или","либо","просто"
+    ]);
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .replace(/ё/g, "е")
+        .replace(/[^a-zа-я0-9\s-]/g, " ")
+        .replace(/-/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function stemRu(word) {
+      if (word.length <= 3) return word;
+      return word
+        .replace(/(иями|ями|ами|ого|его|ому|ему|ими|ыми|овать|евать|ться|тись|лось|лась|лись|ет|ит|ут|ют|ат|ят|ешь|ишь|ем|им|ете|ите|ая|яя|ое|ее|ые|ие|ый|ий|ой|ей|ом|ем|ах|ях|ам|ям|ов|ев|ия|ии|ию|ий|ью|сь|ся|ь|а|я|о|е|и|ы|у|ю)$/, "");
+    }
+
+    function tokenizeMeaningful(str) {
+      return normalizeText(str)
+        .split(" ")
+        .filter(w => w.length >= 2 && !STOP_WORDS.has(w))
+        .map(stemRu)
+        .filter(w => w.length >= 2);
+    }
+
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      if (!a.length) return b.length;
+      if (!b.length) return a.length;
+      const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[a.length][b.length];
+    }
+
+    function fuzzyWordMatch(userStem, targetStem) {
+      if (!userStem || !targetStem) return false;
+      if (userStem === targetStem) return true;
+      if (userStem.includes(targetStem) || (userStem.length >= 4 && targetStem.includes(userStem))) return true;
+      const maxDist = Math.max(userStem.length, targetStem.length) >= 7 ? 2 : 1;
+      if (Math.min(userStem.length, targetStem.length) >= 4) {
+        return levenshtein(userStem, targetStem) <= maxDist;
+      }
+      return false;
+    }
+
+    const manualOverrides = {}; // qIndex -> true/false
+
+    function isAnswerCorrect(qIndex) {
+      if (manualOverrides[qIndex] !== undefined) return manualOverrides[qIndex];
+      const rawUser = state.answers[qIndex];
+      const userNorm = normalizeText(rawUser);
+      if (!userNorm) return false;
+
+      const q = QUESTIONS[qIndex];
+      const userTokens = tokenizeMeaningful(rawUser);
+
+      // 1) Direct substring or fuzzy keyword match
+      for (const kw of q.keywords) {
+        const kwNorm = normalizeText(kw);
+        if (!kwNorm) continue;
+        if (userNorm.includes(kwNorm)) return true;
+        const kwStem = stemRu(kwNorm);
+        if (userTokens.some(ut => fuzzyWordMatch(ut, kwStem))) return true;
+      }
+
+      // 2) Meaningful token overlap with canonical answer (helps paraphrased answers)
+      const ansTokens = tokenizeMeaningful(q.answer);
+      if (ansTokens.length > 0 && userTokens.length > 0) {
+        let matched = 0;
+        for (const at of ansTokens) {
+          if (userTokens.some(ut => fuzzyWordMatch(ut, at))) matched++;
+        }
+        const ratio = matched / ansTokens.length;
+        if ((ansTokens.length <= 2 && matched >= 1) || ratio >= 0.5) return true;
+      }
+
+      return false;
+    }
+
+    function renderRoundsMenu() {
+      roundsMenu.innerHTML = "";
+      ROUNDS.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "round-card";
+        card.innerHTML = `
+          <div class="round-card-top">
+            <span class="round-item-name">Раунд ${r.id}: ${r.title}</span>
+            <span class="round-item-meta">12 вопросов</span>
+          </div>
+          <div class="round-card-actions">
+            <button class="btn-primary" style="flex:1.4;" data-play="${r.id}">Играть</button>
+            <button class="btn-secondary" style="flex:1;" data-answers="${r.id}">Ответы</button>
+          </div>
+        `;
+        roundsMenu.appendChild(card);
+      });
+
+      roundsMenu.querySelectorAll("[data-play]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          ensureAudioCtx();
+          startRound(Number(btn.dataset.play));
+        });
+      });
+      roundsMenu.querySelectorAll("[data-answers]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openRoundAnswers(Number(btn.dataset.answers));
+        });
+      });
+    }
+
+    function goToMenu() {
+      clearAllTimers();
+      state.screen = "start";
+      gameScreen.classList.add("hidden");
+      resultsScreen.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+      updateTopBar();
+    }
+
+    function startRound(roundId) {
+      clearAllTimers();
+      state.activeRoundId = roundId;
+      state.roundIndices = getRoundIndices(roundId);
+      // Clear only this round's previous answers when restarting
+      state.roundIndices.forEach(qIdx => { state.answers[qIdx] = ""; });
+      startQuestion(0);
+    }
+
+    function openRoundAnswers(roundId) {
+      clearAllTimers();
+      state.activeRoundId = roundId;
+      state.roundIndices = getRoundIndices(roundId);
+      showResults();
+    }
+
+    function saveCurrentInput(showHint = false) {
+      if (state.screen !== "game") return;
+      const qIdx = state.roundIndices[state.viewPos];
+      state.answers[qIdx] = answerInput.value.trim();
+      if (showHint) {
+        savedHint.textContent = state.answers[qIdx]
+          ? "✓ Ответ сохранён. Можно перейти к другим вопросам через навигацию."
+          : "Ответ очищен.";
+        setTimeout(() => {
+          if (savedHint.textContent.startsWith("✓") || savedHint.textContent.startsWith("Ответ")) {
+            savedHint.textContent = "";
+          }
+        }, 2500);
+      }
+      renderNavDrawer();
+    }
+
+    function updateTopBar() {
+      if (state.screen === "start") {
+        topbar.classList.add("hidden");
+        return;
+      }
+      topbar.classList.remove("hidden");
+      const r = ROUNDS[state.activeRoundId - 1];
+      const totalInRound = state.roundIndices.length || 12;
+
+      if (state.screen === "results") {
+        tbRound.textContent = `Итоги · ${r.title}`;
+        tbQnum.textContent = `Вопрос ${state.resultsPos + 1} из ${totalInRound}`;
+        timerPill.className = "timer-pill";
+        timerText.textContent = "Готово";
+        navCounter.textContent = `${state.resultsPos + 1}/${totalInRound}`;
+        return;
+      }
+
+      tbRound.textContent = state.isBonusMinute
+        ? `13-я минута · ${r.title}`
+        : `Раунд ${r.id} · ${r.title}`;
+      tbQnum.textContent = `Вопрос ${state.viewPos + 1} из ${totalInRound}`;
+      navCounter.textContent = `${state.viewPos + 1}/${totalInRound}`;
+
+      if (state.phase === "reading1" || state.phase === "pause" || state.phase === "reading2") {
+        timerPill.className = "timer-pill reading";
+        timerText.textContent = "Чтение";
+      } else {
+        timerText.textContent = formatTime(state.timeLeft);
+        timerPill.className = state.timeLeft <= 10 ? "timer-pill danger" : "timer-pill";
+      }
+    }
+
+    function renderStaticQuestionText(text) {
+      karaokeBox.innerHTML = "";
+      const span = document.createElement("span");
+      span.className = "k-char done";
+      span.textContent = text;
+      karaokeBox.appendChild(span);
+    }
+
+    function runKaraoke(text, onDone) {
+      if (karaokeTimer) { clearInterval(karaokeTimer); karaokeTimer = null; }
+      if (karaokeSafety) { clearTimeout(karaokeSafety); karaokeSafety = null; }
+
+      karaokeBox.innerHTML = "";
+      const chars = Array.from(text).map(ch => {
+        const sp = document.createElement("span");
+        sp.className = "k-char";
+        sp.textContent = ch;
+        karaokeBox.appendChild(sp);
+        return sp;
+      });
+      const total = chars.length;
+      const gen = ++karaokeGen;
+
+      let lit = 0;            // сколько букв уже подсвечено
+      let target = 0;         // до какой буквы «разрешил» дойти голос
+      let finished = false;
+      let speechDriven = false; // получаем ли мы события границ слов
+      let speechFailed = false; // голос недоступен / ошибка
+
+      const finish = () => {
+        if (finished || gen !== karaokeGen) return;
+        finished = true;
+        currentKaraokeFinish = null;
+        if (karaokeTimer) { clearInterval(karaokeTimer); karaokeTimer = null; }
+        if (karaokeSafety) { clearTimeout(karaokeSafety); karaokeSafety = null; }
+        chars.forEach(c => { c.className = "k-char done"; });
+        if (onDone) onDone();
+      };
+      currentKaraokeFinish = finish;
+
+      const lightNext = () => {
+        if (gen !== karaokeGen || finished) return;
+        while (lit < total && lit < target) {
+          chars[lit].className = "k-char lit";
+          lit++;
+          break; // по одной букве за тик — эффект «бегущих» букв
+        }
+        if (lit >= total) {
+          if (karaokeTimer) { clearInterval(karaokeTimer); karaokeTimer = null; }
+          if (!speechDriven || speechFailed) {
+            // голоса нет — заканчиваем сразу после последней буквы
+            setTimeout(() => { if (gen === karaokeGen) finish(); }, 350);
+          }
+          // иначе ждём utterance.onend, чтобы буквы и голос закончили вместе
+        }
+      };
+
+      karaokeTimer = setInterval(lightNext, CHAR_INTERVAL_MS);
+
+      // страховка: если ни onend, ни boundaries не придут
+      karaokeSafety = setTimeout(finish, total * CHAR_INTERVAL_MS * 1.6 + 6000);
+
+      speakText(text, {
+        onUnavailable: () => { speechFailed = true; target = total; },
+        onError: () => { speechFailed = true; target = total; },
+        onStart: () => {
+          // если движок не присылает границы слов — через 1.5 с идём по запасному темпу
+          setTimeout(() => {
+            if (gen !== karaokeGen || finished) return;
+            if (!speechDriven) target = total;
+          }, 1500);
+        },
+        onBoundary: (e) => {
+          if (gen !== karaokeGen || finished) return;
+          if (e.name && e.name !== "word") return;
+          speechDriven = true;
+          const ci = Math.max(0, Math.min(e.charIndex || 0, total));
+          let we = ci + (e.charLength || 0);
+          if (!e.charLength) {
+            we = ci;
+            while (we < total && chars[we].textContent !== " ") we++;
+          }
+          we = Math.min(we, total);
+          // голос догнал подсветку — мгновенно «дочитываем» отставшие буквы
+          while (lit < ci) {
+            chars[lit].className = "k-char lit";
+            lit++;
+          }
+          target = Math.max(target, we);
+          // перезапускаем интервал, чтобы буквы внутри слова бежали плавно
+          if (!karaokeTimer && lit < total) {
+            karaokeTimer = setInterval(lightNext, CHAR_INTERVAL_MS);
+          }
+        },
+        onEnd: () => { if (gen === karaokeGen) finish(); }
+      });
+    }
+
+    function startQuestionCountdown() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      state.timeLeft = QUESTION_DURATION;
+      progressFill.className = "progress-bar-fill";
+      progressFill.style.width = "100%";
+      updateTopBar();
+
+      countdownTimer = setInterval(() => {
+        state.timeLeft--;
+        const pct = Math.max(0, (state.timeLeft / QUESTION_DURATION) * 100);
+        progressFill.style.width = `${pct}%`;
+        if (state.timeLeft > 0) {
+          playTick(state.timeLeft <= 10);
+        }
+        if (state.timeLeft <= 10) {
+          progressFill.className = "progress-bar-fill danger";
+        }
+        updateTopBar();
+
+        if (state.timeLeft <= 0) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          playGong();
+          advanceAfterTimer();
+        }
+      }, 1000);
+    }
+
+    function advanceAfterTimer() {
+      saveCurrentInput(false);
+      if (state.isBonusMinute) {
+        showResults();
+        return;
+      }
+
+      if (state.livePos < state.roundIndices.length - 1) {
+        startQuestion(state.livePos + 1);
+      } else {
+        startBonusMinute();
+      }
+    }
+
+    function startQuestion(pos) {
+      clearAllTimers();
+      state.screen = "game";
+      state.isBonusMinute = false;
+      state.livePos = pos;
+      state.viewPos = pos;
+      state.phase = "reading1";
+      state.timeLeft = QUESTION_DURATION;
+
+      startScreen.classList.add("hidden");
+      resultsScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+
+      viewingBanner.classList.add("hidden");
+      finishEarlyBtn.classList.add("hidden");
+      skipReadBtn.classList.remove("hidden");
+      skipTimerBtn.classList.add("hidden");
+      savedHint.textContent = "";
+
+      const qIdx = state.roundIndices[pos];
+      answerInput.value = state.answers[qIdx] || "";
+      progressFill.className = "progress-bar-fill";
+      progressFill.style.width = "100%";
+
+      phasePill.className = "phase-pill";
+      phasePill.textContent = "Чтение 1 из 2";
+      updateTopBar();
+      renderNavDrawer();
+
+      const text = QUESTIONS[qIdx].text;
+      runKaraoke(text, () => {
+        state.phase = "pause";
+        phasePill.textContent = "Пауза перед повтором...";
+        updateTopBar();
+
+        pauseTimeout = setTimeout(() => {
+          state.phase = "reading2";
+          phasePill.textContent = "Чтение 2 из 2";
+          updateTopBar();
+
+          runKaraoke(text, () => {
+            enterThinkingPhase();
+          });
+        }, PAUSE_BETWEEN_READS_MS);
+      });
+    }
+
+    function enterThinkingPhase() {
+      clearAllTimers(); // гасим озвучку и «бегущие» буквы текущего чтения
+      state.phase = "thinking";
+      skipReadBtn.classList.add("hidden");
+      skipTimerBtn.classList.remove("hidden");
+      skipTimerBtn.textContent = state.livePos < state.roundIndices.length - 1
+        ? "Следующий вопрос →"
+        : "К 13-й минуте →";
+      phasePill.className = "phase-pill thinking";
+      phasePill.textContent = "Минута пошла — введите ответ";
+      if (state.viewPos === state.livePos) {
+        renderStaticQuestionText(QUESTIONS[state.roundIndices[state.viewPos]].text);
+      }
+      startQuestionCountdown();
+    }
+
+    function startBonusMinute() {
+      clearAllTimers();
+      state.isBonusMinute = true;
+      state.phase = "bonus";
+      state.livePos = state.roundIndices.length - 1;
+      state.viewPos = 0;
+
+      viewingBanner.classList.add("hidden");
+      skipReadBtn.classList.add("hidden");
+      skipTimerBtn.classList.add("hidden");
+      finishEarlyBtn.classList.remove("hidden");
+      phasePill.className = "phase-pill bonus";
+      phasePill.textContent = "13-я минута — свободно дописывайте ответы";
+
+      const qIdx = state.roundIndices[state.viewPos];
+      renderStaticQuestionText(QUESTIONS[qIdx].text);
+      answerInput.value = state.answers[qIdx] || "";
+      savedHint.textContent = "Используйте навигацию в углу, чтобы проверить все 12 вопросов раунда.";
+      startQuestionCountdown();
+      renderNavDrawer();
+    }
+
+    function jumpToPos(targetPos) {
+      if (state.screen === "results") {
+        state.resultsPos = targetPos;
+        renderResultDetail();
+        closeNavDrawer();
+        updateTopBar();
+        return;
+      }
+
+      if (targetPos > state.livePos && !state.isBonusMinute) return;
+      saveCurrentInput(false);
+      state.viewPos = targetPos;
+
+      const qIdx = state.roundIndices[targetPos];
+      renderStaticQuestionText(QUESTIONS[qIdx].text);
+      answerInput.value = state.answers[qIdx] || "";
+      savedHint.textContent = "";
+
+      if (state.isBonusMinute || targetPos === state.livePos) {
+        viewingBanner.classList.add("hidden");
+      } else {
+        viewingBanner.classList.remove("hidden");
+      }
+
+      updateTopBar();
+      renderNavDrawer();
+      closeNavDrawer();
+    }
+
+    function showResults() {
+      clearAllTimers();
+      if (state.screen === "game") {
+        saveCurrentInput(false);
+      }
+      state.screen = "results";
+      state.phase = "finished";
+      state.resultsPos = 0;
+
+      startScreen.classList.add("hidden");
+      gameScreen.classList.add("hidden");
+      resultsScreen.classList.remove("hidden");
+
+      const r = ROUNDS[state.activeRoundId - 1];
+      document.getElementById("res-round-badge").textContent = `🏁 Раунд ${r.id}: ${r.title}`;
+
+      let total = 0;
+      state.roundIndices.forEach(qIdx => {
+        if (isAnswerCorrect(qIdx)) total++;
+      });
+
+      document.getElementById("score-big").textContent = String(total);
+      const msg = total >= 10
+        ? "Блестящий результат! Настоящий знаток."
+        : total >= 7
+          ? "Отличная игра! Очень достойный счёт."
+          : total >= 4
+            ? "Хорошая попытка! Посмотрите разбор вопросов."
+            : "Загляните в правильные ответы через навигацию.";
+      document.getElementById("score-message").textContent = msg;
+
+      renderResultDetail();
+      updateTopBar();
+      renderNavDrawer();
+    }
+
+    function updateScoreSummary() {
+      let total = 0;
+      state.roundIndices.forEach(qIdx => {
+        if (isAnswerCorrect(qIdx)) total++;
+      });
+      document.getElementById("score-big").textContent = String(total);
+      const msg = total >= 10
+        ? "Блестящий результат! Настоящий знаток."
+        : total >= 7
+          ? "Отличная игра! Очень достойный счёт."
+          : total >= 4
+            ? "Хорошая попытка! Посмотрите разбор вопросов."
+            : "Загляните в правильные ответы через навигацию.";
+      document.getElementById("score-message").textContent = msg;
+    }
+
+    function renderResultDetail() {
+      const pos = state.resultsPos;
+      const qIdx = state.roundIndices[pos];
+      const q = QUESTIONS[qIdx];
+      const r = ROUNDS[q.round - 1];
+      const ok = isAnswerCorrect(qIdx);
+
+      document.getElementById("rev-meta").textContent = `Раунд ${r.id} · Вопрос ${pos + 1} из ${state.roundIndices.length}`;
+      document.getElementById("rev-q").textContent = q.text;
+      document.getElementById("rev-user").textContent = state.answers[qIdx] || "(нет ответа)";
+      document.getElementById("rev-user-wrap").className = ok ? "review-row good" : "review-row bad";
+      document.getElementById("rev-correct").textContent = q.answer;
+      document.getElementById("rev-exp").textContent = q.explanation;
+
+      const overrideBtn = document.getElementById("toggle-override-btn");
+      if (overrideBtn) {
+        overrideBtn.textContent = ok ? "Не засчитывать" : "Засчитать";
+      }
+    }
+
+    document.getElementById("toggle-override-btn").addEventListener("click", () => {
+      const qIdx = state.roundIndices[state.resultsPos];
+      manualOverrides[qIdx] = !isAnswerCorrect(qIdx);
+      updateScoreSummary();
+      renderResultDetail();
+      renderNavDrawer();
+    });
+
+    function renderNavDrawer() {
+      navContent.innerHTML = "";
+      const r = ROUNDS[state.activeRoundId - 1];
+      const block = document.createElement("div");
+      block.className = "nav-round-block";
+      const title = document.createElement("div");
+      title.className = "nav-round-title";
+      title.textContent = `Раунд ${r.id}: ${r.title}`;
+      block.appendChild(title);
+
+      const grid = document.createElement("div");
+      grid.className = "nav-grid";
+
+      state.roundIndices.forEach((qIdx, pos) => {
+        const btn = document.createElement("button");
+        btn.className = "nav-q";
+        btn.textContent = String(pos + 1);
+
+        if (state.screen === "results") {
+          btn.classList.add(isAnswerCorrect(qIdx) ? "correct" : "wrong");
+          if (pos === state.resultsPos) btn.classList.add("active");
+        } else {
+          const unlocked = pos <= state.livePos || state.isBonusMinute;
+          if (!unlocked) {
+            btn.disabled = true;
+            btn.textContent = "🔒";
+          } else {
+            if (pos === state.viewPos) btn.classList.add("active");
+            btn.classList.add(state.answers[qIdx] ? "answered" : "unanswered");
+          }
+        }
+
+        btn.addEventListener("click", () => jumpToPos(pos));
+        grid.appendChild(btn);
+      });
+
+      block.appendChild(grid);
+      navContent.appendChild(block);
+    }
+
+    function openNavDrawer() {
+      renderNavDrawer();
+      navOverlay.classList.add("open");
+    }
+
+    function closeNavDrawer() {
+      navOverlay.classList.remove("open");
+    }
+
+    // Event bindings
+    soundToggleBtn.addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      soundToggleBtn.textContent = state.soundEnabled ? "🔊" : "🔇";
+      if (!state.soundEnabled) {
+        stopSpeech();
+        // если шло чтение — мгновенно «дочитать» буквы и продолжить цепочку
+        if (currentKaraokeFinish) currentKaraokeFinish();
+      }
+    });
+
+    openNavBtn.addEventListener("click", openNavDrawer);
+    revOpenNavBtn.addEventListener("click", openNavDrawer);
+    closeNavBtn.addEventListener("click", closeNavDrawer);
+    navOverlay.addEventListener("click", (e) => {
+      if (e.target === navOverlay) closeNavDrawer();
+    });
+
+    skipReadBtn.addEventListener("click", enterThinkingPhase);
+    skipTimerBtn.addEventListener("click", () => {
+      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      advanceAfterTimer();
+    });
+    saveAnswerBtn.addEventListener("click", () => saveCurrentInput(true));
+    answerInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveCurrentInput(true);
+      }
+    });
+    backToLiveBtn.addEventListener("click", () => jumpToPos(state.livePos));
+    finishEarlyBtn.addEventListener("click", showResults);
+    document.getElementById("back-to-menu-btn").addEventListener("click", goToMenu);
+    document.getElementById("restart-btn").addEventListener("click", () => startRound(state.activeRoundId));
+
+    // Init menu
+    renderRoundsMenu();
+  </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6e5a0d08adf78fa',t:'MTc5ODAxMDY4Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e5a0d08adf78fa',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
